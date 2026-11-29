@@ -1,0 +1,33 @@
+/**
+ * Cloudflare Workers config for Ledgiq Web (Angular SPA, static assets only).
+ * Build:  npm run build      -> dist/ledgiq-web/browser
+ * Deploy: npx wrangler deploy
+ * Docs:   https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ledgiq-web",
+  "compatibility_date": "2026-11-29",
+
+  // Static assets produced by `ng build` (@angular/build:application output).
+  "assets": {
+    "directory": "./dist/ledgiq-web/browser",
+    // Serve index.html for unknown paths so Angular router deep links work.
+    "not_found_handling": "single-page-application",
+    // Redirect /foo/index.html -> /foo and strip trailing .html.
+    "html_handling": "auto-trailing-slash"
+  },
+
+  // Publish to <name>.<subdomain>.workers.dev; set false once a custom domain is attached.
+  "workers_dev": true,
+  "preview_urls": true,
+
+  "observability": {
+    "enabled": true
+  }
+
+  // Custom domain (uncomment and adjust once the zone is on Cloudflare):
+  // "routes": [
+  //   { "pattern": "app.ledgiq.com", "custom_domain": true }
+  // ]
+}
