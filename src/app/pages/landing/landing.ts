@@ -11,7 +11,7 @@ const DEMO_EMAIL = 'sales@your-company.example';
 
 /**
  * Ledgiq's public page, after the brand's landing design: the promise, the five things it manages, the laptop with the
- * live dashboard, why it is easy, and the way in (Sign in / Request demo). Plain HTML and CSS: no PrimeNG here.
+ * live dashboard, why it is easy, and the way in (Request a Demo in the hero, Sign in). Plain HTML and CSS: no PrimeNG here.
  */
 @Component({
   selector: 'app-landing',
@@ -25,7 +25,7 @@ const DEMO_EMAIL = 'sales@your-company.example';
         <nav class="nav" [class.open]="menu()" (click)="menu.set(false)">
           <a href="#home" class="on">Home</a><a href="#features">Features</a><a href="#keyboard">Easy to use</a><a href="#gst">GST</a><a href="#contact">Support</a>
         </nav>
-        <div class="cta"><a class="btn btn--line" href="#contact">Request Demo</a><a class="btn" routerLink="/login">Sign in →</a></div>
+        <div class="cta"><a class="btn" routerLink="/login">Sign in →</a></div>
       </div>
     </header>
 
@@ -43,7 +43,7 @@ const DEMO_EMAIL = 'sales@your-company.example';
               <li class="m5"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/></svg>Reports &amp; Analytics</li>
             </ul>
             <div class="hero__cta">
-              <a class="btn btn--big" href="#contact">Request a Demo →</a>
+              <a class="btn btn--big" [href]="demoMail">Request a Demo →</a>
               <a class="play" href="#features"><span aria-hidden="true">▶</span> See what it does</a>
             </div>
           </div>
@@ -101,9 +101,8 @@ const DEMO_EMAIL = 'sales@your-company.example';
       <section class="sec sec--cta" id="contact">
         <div class="container cta-box">
           <h2>See Ledgiq with your own business</h2>
-          <p>Ask for a demo, or sign in if your company already uses Ledgiq.</p>
-          <div class="hero__cta"><a class="btn btn--big btn--light" [href]="demoMail">Request a Demo</a>
-            <a class="btn btn--big btn--line-light" routerLink="/login">Sign in</a></div>
+          <p>Sign in if your company already uses Ledgiq.</p>
+          <div class="hero__cta"><a class="btn btn--big btn--line-light" routerLink="/login">Sign in</a></div>
         </div>
       </section>
     </main>
