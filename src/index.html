@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Copyright (c) 2026 IANEL Technologies. All rights reserved. Designed and developed by IANEL Technologies. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="author" content="IANEL Technologies">
+  <meta name="copyright" content="© 2026 IANEL Technologies. All rights reserved.">
+  <title>Ledgiq · Smarter Business. Simplified Accounting.</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Ledgiq: GST billing, inventory, accounts and reports for growing businesses, in one simple place.">
+  <meta name="theme-color" content="#6a4bf0">
+  <meta property="og:title" content="Ledgiq">
+  <meta property="og:description" content="Manage your sales, purchases, inventory, accounts and more, all in one place.">
+  <meta property="og:image" content="images/ledgiq-dashboard.png">
+  <link rel="icon" type="image/png" href="brand/ledgiq-mark.png">
+  <link rel="apple-touch-icon" href="brand/ledgiq-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+  <!-- Page loader: inline so it shows before the app downloads; App hides it (see app.ts). -->
+  <style>
+    #app-loader {
+      position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; align-content: center; gap: 18px;
+      background: #fff; transition: opacity .2s ease, visibility 0s;
+    }
+    #app-loader.is-busy { background: rgba(255, 255, 255, .72); cursor: progress; }
+    #app-loader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+    .ldr { width: 64px; height: 77px; background: url(brand/ledgiq-mark.png) center / contain no-repeat; animation: ldr-float 1.6s ease-in-out infinite; }
+    .ldr-bar { width: 120px; height: 4px; border-radius: 4px; background: #ede9fe; overflow: hidden; }
+    .ldr-bar::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6a4bf0, #3b82f6); animation: ldr-run 1.2s ease-in-out infinite; }
+    @keyframes ldr-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes ldr-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { .ldr, .ldr-bar::after { animation: none; } }
+    #app-loader.is-hidden * { animation-play-state: paused; }
+  </style>
+  <noscript><style>#app-loader { display: none; }</style></noscript>
+</head>
+<body>
+  <div id="app-loader" role="status" aria-live="polite">
+    <div class="ldr" aria-hidden="true"></div>
+    <div class="ldr-bar" aria-hidden="true"></div>
+    <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Loading…</span>
+  </div>
+  <app-root></app-root>
+  <script>setTimeout(function () { var l = document.getElementById('app-loader'); if (l) l.classList.add('is-hidden'); }, 15000);</script>
+</body>
+</html>

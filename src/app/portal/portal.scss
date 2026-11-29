@@ -1,0 +1,229 @@
+/*
+ * Copyright (c) 2026 IANEL Technologies. All rights reserved.
+ * Designed and developed by IANEL Technologies.
+ */
+/* Staff portal look, shared by every portal page (loaded with the portal only, never on the public site).
+   PrimeNG supplies the components in Ledgiq colours (the Company Portal look) (portal-ui.ts); these rules add the brand details
+   and the page layout. */
+
+/* ---- portal colours: violet shades on white, dark grey / black text ----
+   This stylesheet is on the page only while the portal (or its sign-in) is open, so these replace the public site's
+   gold tokens for the portal alone. Components keep using the same names (--brass = the accent colour). */
+:root {
+  --bg: #ffffff;
+  --ink: #1f2630;          /* body text: near black */
+  --pine: #2b3440;         /* headings and labels: dark grey */
+  --muted: #5b6878;
+  --line: #e5e2f3;
+  --soft: #f7f6fd;         /* page background */
+  --dark: #2a1f6b;         /* deep indigo for dark surfaces */
+  --brass: #6a4bf0;        /* accent: buttons, links, active menu */
+  --brass-dark: #5a3ad9;
+  --brand-deep: #5235d6;   /* links and strong accents */
+  --accent2: #f59e0b;      /* a second colour beside the accent */
+  --gold-hi: #c4b5fd;      /* light accent on dark surfaces */
+  --accent-soft: #ede9fe;  /* tinted chips and the active menu item */
+  --accent-softer: #f6f4ff;
+  --accent-line: #d7cffd;
+  --display: var(--body);  /* clean sans-serif headings in the portal */
+  --shadow: 0 10px 28px rgba(42, 31, 107, 0.08);
+  /* progress: under 50% yellow, from 50% light green, done green */
+  --progress-low: #f2c94c;
+  --progress-mid: #7fd18b;
+  --progress-done: #2fa84f;
+  --progress-track: #ebe8f5;
+}
+
+h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; color: var(--pine); }
+
+/* ---- progress bars (colour follows the value, see progress-tone.ts) ---- */
+.p-progressbar { background: var(--progress-track); border-radius: 99px; }
+.p-progressbar .p-progressbar-value { background: var(--progress-low); border-radius: 99px; transition: width .4s ease, background-color .3s; }
+p-progressbar.tone-mid .p-progressbar-value { background: var(--progress-mid); }
+p-progressbar.tone-done .p-progressbar-value { background: var(--progress-done); }
+
+/* ---- PrimeNG in the Ledgiq (Company Portal) style ---- */
+.p-component { font-family: var(--body); }
+.p-button .p-button-label { font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .78rem; }
+.p-button.p-button-sm .p-button-label { font-size: .72rem; }
+.p-button-link .p-button-label, .p-button-text .p-button-label { letter-spacing: .1em; }
+/* the public site's focus outline is for links and native controls; PrimeNG draws its own focus ring */
+.p-inputtext:focus-visible, .p-textarea:focus-visible, .p-checkbox-input:focus-visible,
+.p-select:focus-visible, .p-datepicker-input:focus-visible { outline: none; }
+.p-tag { letter-spacing: .06em; text-transform: uppercase; font-size: .68rem; white-space: nowrap; }
+/* a long choice (e.g. "Lakshmi Pillai · L4 · Team Lead") is cut with "…" instead of widening the field */
+.pf .p-select { min-width: 0; max-width: 100%; }
+.pf .p-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* toasts sit below the portal's top bar */
+.p-toast.p-toast-top-right { top: 76px; }
+.p-datatable .p-datatable-thead > tr > th {
+  font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+  background: transparent;
+}
+.p-datatable .p-datatable-tbody > tr.row-link { cursor: pointer; }
+.p-toast { max-width: calc(100vw - 32px); }
+/* a calendar opened from inside a dialog sits above the dialog */
+.over-dialog { z-index: 1200 !important; }
+
+/* ---- page layout ---- */
+.p-main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
+.p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.p-head h1 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+.p-head p { margin: 6px 0 0; color: var(--muted); }
+.p-head .back { display: inline-block; margin-bottom: 4px; font-size: .85rem; color: var(--brass-dark); text-decoration: none; letter-spacing: .06em; }
+.p-head .back:hover { color: var(--ink); }
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; min-width: 0; max-width: 100%; }
+.head-actions .p-select { max-width: 100%; }
+.head-actions .p-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-card {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--shadow);
+}
+.p-card + .p-card, .p-card + .p-message, .p-message + .p-card { margin-top: 20px; }
+.p-card > h2 { font-size: 1.25rem; margin-bottom: 18px; }
+.p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; align-items: start; }
+.p-grid .span-all { grid-column: 1 / -1; }
+.p-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; align-items: center; }
+.p-empty { text-align: center; color: var(--muted); padding: 40px 12px; }
+.p-loading { color: var(--muted); padding: 24px 0; }
+.p-intro { margin: -8px 0 18px; color: var(--muted); font-size: .92rem; }
+.page-message { margin-bottom: 18px; }
+
+/* a labelled form field: label, PrimeNG control, then a hint or an error */
+.pf { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.pf > label, .pf > .pf-label { font-size: .82rem; font-weight: 600; color: var(--pine); }
+.pf .p-inputtext, .pf .p-select, .pf .p-datepicker, .pf .p-password, .pf .p-inputnumber, .pf .p-textarea { width: 100%; }
+.pf .hint { font-size: .76rem; color: var(--muted); }
+.pf .error { font-size: .78rem; color: #b3261e; }
+.pf .opt { font-weight: 400; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+
+/* PIN rule checklist */
+.rules { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: .8rem; color: var(--muted); }
+.rules li.ok { color: #1f5f2a; }
+.rules i { font-size: .7rem; margin-right: 4px; }
+
+/* level badge, e.g. "L4" */
+.lvl {
+  display: inline-block; min-width: 34px; text-align: center; padding: 2px 6px; border-radius: 4px;
+  font-size: .72rem; font-weight: 700; background: var(--accent-soft); color: var(--brass-dark); letter-spacing: .02em;
+}
+.muted { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+
+/* ---- phones: PrimeNG tables marked styleClass="p-stack" show each row as a card ----
+   cells carry data-label="Column"; stack-full spans the card, stack-end is the action row */
+@media (max-width: 760px) {
+  .p-main { padding: 20px 12px 48px; }
+  .p-card { padding: 16px 14px; border-radius: 8px; }
+  .p-stack .p-datatable-table { min-width: 0 !important; }
+  .p-stack .p-datatable-table-container { overflow: visible; }
+  .p-stack .p-datatable-thead { display: none; }
+  .p-stack .p-datatable-tbody > tr,
+  .p-stack .p-datatable-tfoot > tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 12px 2px; border-bottom: 1px solid var(--line);
+  }
+  .p-stack .p-datatable-tbody > tr > td,
+  .p-stack .p-datatable-tfoot > tr > td { display: block; border: 0; padding: 0; max-width: none; text-align: left; }
+  .p-stack td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px;
+    font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+  }
+  .p-stack td.stack-full, .p-stack td[colspan] { grid-column: 1 / -1; }
+  .p-stack td.stack-end { grid-column: 1 / -1; display: flex !important; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
+  .p-stack td.stack-end:empty { display: none !important; }
+  .p-stack td.stack-hide { display: none !important; }
+  .p-stack .p-inputtext, .p-stack .p-select, .p-stack .p-inputnumber { width: 100%; }
+  .p-head { margin-bottom: 16px; }
+  .p-head .head-actions { width: 100%; }
+}
+
+/* phones: a row of choice buttons (periods, views, filters) wraps onto a second line, so every choice shows (a row that
+   scrolled sideways hid the last ones, and nothing told people to swipe) */
+@media (max-width: 760px) {
+  .p-selectbutton { display: inline-flex; flex-wrap: wrap; max-width: 100%; row-gap: 4px; overflow: visible; }
+  .p-selectbutton .p-togglebutton { flex: none; white-space: nowrap; }
+  .p-tablist-tab-list { flex-wrap: nowrap; }
+}
+
+/* ---- phones: a compact list in place of a wide table (only-desk / only-phone pick which shows) ----
+   .mrow: what it is on the left (title + a small line), the amount on the right, actions or details under it */
+.only-phone { display: none; }
+@media (max-width: 760px) {
+  .only-phone { display: block; }
+  .only-desk { display: none !important; }
+}
+.mlist { list-style: none; margin: 0; padding: 0; }
+.mlist > li { border-bottom: 1px solid var(--line); }
+.mlist > li:last-child { border-bottom: 0; }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 10px 2px; width: 100%;
+  background: none; border: 0; text-align: left; font: inherit; color: inherit; }
+button.mrow, summary.mrow { cursor: pointer; }
+.mrow__title { font-weight: 600; overflow-wrap: anywhere; line-height: 1.35; }
+.mrow__sub { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
+.mrow__end { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.mrow__end small { display: block; font-weight: 400; font-size: .74rem; color: var(--muted); }
+.mrow__acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.mlist details > summary { list-style: none; }
+.mlist details > summary::-webkit-details-marker { display: none; }
+.mlist details > summary .mrow__title::after { content: '\25BE'; margin-left: 6px; font-size: .7rem; color: var(--muted); }
+.mlist details[open] > summary .mrow__title::after { content: '\25B4'; }
+.mfigs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; font-size: .82rem; padding: 0 2px 12px; margin: 0; }
+.mfigs dt { color: var(--muted); }
+.mfigs dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mrow .pos, .mfigs .pos { color: #1f7a45; }
+.mrow .neg, .mfigs .neg { color: #b3261e; }
+.mrow .warn, .mfigs .warn { color: #b45309; }
+
+/* ================= Ledgiq additions: ledger-style tables, toolbars, keys, print ================= */
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tbl th { text-align: left; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+  padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl .num, .tbl th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl tr.row-link { cursor: pointer; }
+.tbl tr.row-link:hover, .tbl tr.row-link:focus-visible { background: var(--accent-softer); outline: none; }
+.tbl tr.row-link:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--brass); }
+.tbl tr.cancelled td { color: var(--muted); text-decoration: line-through; }
+.tbl tr.group td { background: var(--soft); font-weight: 600; color: var(--pine); }
+.tbl tr.sub td:first-child { padding-left: 28px; }
+.tbl tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+.toolbar .grow { flex: 1 1 240px; }
+.toolbar .pf { min-width: 150px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 5px 12px;
+  font: 600 .78rem var(--body); cursor: pointer; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--brass-dark); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .68rem; font-weight: 700; letter-spacing: .04em;
+  background: var(--accent-soft); color: var(--brass-dark); text-transform: uppercase; }
+.badge.off { background: #f1f1f4; color: var(--muted); }
+.badge.warn { background: #fef3c7; color: #92400e; }
+.badge.bad { background: #fee2e2; color: #991b1b; }
+.pos { color: #1f7a45; } .neg { color: #b3261e; }
+kbd.key { font: 600 .66rem/1 var(--body); padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.form-grid .span-all { grid-column: 1 / -1; }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+.dialog-keys { font-size: .75rem; color: var(--muted); margin-right: auto; }
+.report-head { text-align: center; margin-bottom: 14px; }
+.report-head h2 { margin: 0; font-size: 1.15rem; }
+.report-head p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.two-col > div { padding: 0 0 8px; }
+.two-col > div + div { border-left: 1px solid var(--line); }
+.two-col h3 { margin: 0; padding: 10px 12px; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  background: var(--soft); border-bottom: 1px solid var(--line); }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } .two-col > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+
+@page { size: A4; margin: 10mm; }
+
+@media print {
+  .p-top, .p-side, .head-actions, .no-print, .toolbar, p-toast, .p-toast { display: none !important; }
+  app-portal-shell::before { display: none; }
+  .p-main { padding: 0 !important; max-width: none; }
+  .p-card { box-shadow: none; border: 0; padding: 0; }
+  body { font-size: 12px; }
+  html, body, app-portal-shell, .p-shell, .p-body, .p-main { background: #fff !important; background-image: none !important; }
+}
