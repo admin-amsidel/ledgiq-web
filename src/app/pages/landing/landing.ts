@@ -165,7 +165,11 @@ const DEMO_EMAIL = 'sales@your-company.example';
     .foot { padding: 22px 0; color: #5d5b78; font-size: .82rem; text-align: center; }
     @media (max-width: 1100px) { .tag { display: none; } .mods { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 900px) {
-      .burger { display: block; } .cta { display: none; }
+      /* Sign in stays in the sticky header on phones: logo · Sign in · menu */
+      .top__in { gap: 12px; }
+      .burger { display: block; order: 3; margin-left: 0; padding: 4px 2px; }
+      .cta { order: 2; margin-left: auto; }
+      .cta .btn { padding: 9px 16px; font-size: .88rem; }
       .nav { display: none; position: absolute; top: 76px; left: 0; right: 0; flex-direction: column; gap: 0; background: #fff; border-bottom: 1px solid #eee; padding: 8px 20px; }
       .nav.open { display: flex; }
       .hero__in, .two { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; }
