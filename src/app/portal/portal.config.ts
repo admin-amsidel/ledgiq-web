@@ -2,8 +2,7 @@
  * Copyright (c) 2026 IANEL Technologies. All rights reserved.
  * Designed and developed by IANEL Technologies.
  */
-// Where the app finds ledgiq-backend.
-// TODO (production): set PRODUCTION_API to the URL where ledgiq-backend is deployed.
+// Where the app finds ledgiq-backend: localhost while developing, the Render service once deployed.
 const LOCAL_API = 'http://localhost:8090';
 const PRODUCTION_API = 'https://ledgiq-backend.onrender.com';
 
