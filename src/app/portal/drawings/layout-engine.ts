@@ -6,7 +6,7 @@
 // Pure functions returning SVG strings, so the same code runs in Angular, in the quotation print view.
 // Ported from Company-Product (window-quotes/layout-engine.ts).
 import {
-  Design, Grill, ProfileSeries, OpeningType, isOpening, isSliding, isHinged, hingeLeft, panelAt, normalise, onTrack, trackOf, isMerged, blockEnd,
+  Design, Grill, Shutter, ProfileSeries, OpeningType, isOpening, isSliding, isHinged, hingeLeft, panelAt, normalise, onTrack, trackOf, isMerged, blockEnd,
 } from './design';
 
 const C = {
@@ -63,6 +63,11 @@ class Pen {
     const cx = x - this.ts * 0.3, cy = (y1 + y2) / 2;
     this.text(cx, cy, label, this.ts, C.dim, `transform="rotate(-90 ${f(cx)} ${f(cy)})"`);
   }
+  /** A number inside a circle (the panel's number). */
+  badge(x: number, y: number, r: number, s: string) {
+    this.out.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#ffffff" stroke="${C.dim}" stroke-width="${f(this.sw * 1.2)}"/>`);
+    this.text(x, y + r * 0.36, s, r * 1.05, C.dim, 'font-weight="700"');
+  }
   arrow(x1: number, y: number, x2: number) {
     const h = this.ts * 0.45, d = x2 > x1 ? -1 : 1;
     this.line(x1, y, x2, y, C.symbol, this.sw * 1.2);
@@ -105,7 +110,8 @@ export function frontViewSvg(d: Design, ps: ProfileSeries, o: DrawOptions): stri
     p.dimH(F, W - F, H * 0.62, H * 0.62, f(W - 2 * F));
     p.dimV(F, H, F + ts * 1.6, F, f(H - F));
   } else {
-    let y0 = 0;
+    let y0 = 0, no = 0;
+    const badges: [number, number, number, number][] = [];
     for (let r = 0; r < rows.length; r++) {
       let x0 = 0;
       for (let c = 0; c < cols.length; c++) {
@@ -141,13 +147,18 @@ export function frontViewSvg(d: Design, ps: ProfileSeries, o: DrawOptions): stri
           p.line(gx + gw * 0.62, gy + k, gx + gw * 0.62 + k, gy, '#ffffff', sw * 2, 'opacity="0.8"');
           p.line(gx + gw * 0.62, gy + k * 1.8, gx + gw * 0.62 + k * 1.8, gy, '#ffffff', sw * 1.2, 'opacity="0.8"');
         }
+        if (pn.shutter) drawShutter(p, pn.shutter, gx, gy, gw, gh, o.frameHex);
         if (pn.grill) drawGrill(p, pn.grill, gx, gy, gw, gh);
         drawSymbol(p, pn.opening, gx, gy, gw, gh, S, H - (y0 + blockH), isDoor);
         if (o.showLabels !== false) p.text(gx + gw / 2, gy + gh - ts * 0.5, SHORT[pn.opening], ts * 0.6, C.symbol, 'opacity="0.75"');
+        // the panel's number (left to right, top to bottom, as in the printed grill / shutter notes), drawn last on top
+        const br = Math.min(ts * 0.75, Math.min(gw, gh) * 0.22);
+        badges.push([gx + gw / 2, gy + Math.max(br * 1.3, gh * 0.28), br, ++no]);
         x0 += cols[c];
       }
       y0 += rows[r];
     }
+    badges.forEach(([bx, by, br, n]) => p.badge(bx, by, br, String(n)));
   }
 
   // floor line for doors
@@ -181,6 +192,47 @@ function drawGrill(p: Pen, g: Grill, x: number, y: number, w: number, h: number)
   if (g === 'GRID') {
     const m = Math.max(2, Math.round(h / 250));
     for (let i = 1; i < m; i++) p.rect(x, y + (h * i) / m - bar / 2, w, bar, col, edge, 'opacity="0.85"');
+  }
+}
+
+/**
+ * A shutter over a panel, in the frame colour: louvred has angled slats with light showing between them (air and
+ * light pass); solid is closed boards (no air or light); glass louvres are horizontal glass blades across the whole panel.
+ */
+function drawShutter(p: Pen, k: Shutter, x: number, y: number, w: number, h: number, hex: string) {
+  if (k === 'GLASS_LOUVRE') {
+    p.rect(x, y, w, h, '#a9d8ef', C.glassEdge);
+    const n = Math.max(3, Math.round(h / 100)), pitch = h / n;
+    for (let i = 0; i < n; i++) {
+      const by = y + i * pitch;
+      // each blade: a lighter top edge and a darker overlap line where it meets the blade below
+      p.line(x, by + pitch * 0.12, x + w, by + pitch * 0.12, '#ffffff', p.sw * 1.2, 'opacity="0.7"');
+      if (i > 0) p.line(x, by, x + w, by, '#2f5f7a', p.sw * 1.1);
+    }
+    return;
+  }
+  const st = Math.min(Math.max(Math.min(w, h) * 0.06, 25), 60);
+  p.rect(x, y, w, h, hex);
+  const ix = x + st, iy = y + st, iw = w - 2 * st, ih = h - 2 * st;
+  if (iw <= 0 || ih <= 0) return;
+  if (k === 'LOUVRE') {
+    // the open gaps between the blades, in sky blue, so the air and light paths read clearly
+    p.rect(ix, iy, iw, ih, '#bfe3f7', C.line);
+    const n = Math.max(4, Math.round(ih / 110)), pitch = ih / n;
+    const blade = pitch * 0.56, face = blade * 0.55;
+    for (let i = 0; i < n; i++) {
+      const sy = iy + i * pitch + (pitch - blade) / 2;
+      // an angled blade seen from outside: the lit top face, then the shaded underside tilting away
+      p.rect(ix, sy, iw, face, hex, C.line);
+      p.rect(ix, sy + face, iw, blade - face, hex, C.line);
+      p.rect(ix, sy + face, iw, blade - face, '#000000', 'none', 'opacity="0.22"');
+      // the blade's shadow falling into the gap below it
+      p.rect(ix, sy + blade, iw, Math.min(pitch - blade, p.sw * 3), '#000000', 'none', 'opacity="0.12"');
+    }
+  } else {
+    p.rect(ix, iy, iw, ih, hex, C.line);
+    const n = Math.max(2, Math.round(iw / 120));
+    for (let i = 1; i < n; i++) p.line(ix + (iw * i) / n, iy, ix + (iw * i) / n, iy + ih, C.line, p.sw * 0.8, 'opacity="0.6"');
   }
 }
 

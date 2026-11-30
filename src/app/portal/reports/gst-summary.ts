@@ -6,7 +6,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { DayPipe, downloadCsv, MoneyPipe, monthStart, today } from '../../shared/format';
+import { DayPipe, downloadCsv, MoneyPipe, monthStart, today, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -83,7 +83,7 @@ export class GstSummaryPage {
   }
 
   protected print(): void {
-    window.print();
+    printAs(`GST summary ${this.from} to ${this.to}`);
   }
 
   protected export(): void {

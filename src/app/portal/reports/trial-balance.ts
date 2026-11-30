@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { DayPipe, downloadCsv, fyStart, MoneyPipe, today } from '../../shared/format';
+import { DayPipe, downloadCsv, fyStart, MoneyPipe, today, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -86,7 +86,7 @@ export class TrialBalancePage {
   }
 
   protected print(): void {
-    window.print();
+    printAs(`Trial balance as on ${this.asOf}`);
   }
 
   protected export(): void {

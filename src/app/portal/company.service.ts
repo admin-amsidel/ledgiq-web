@@ -5,6 +5,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { setFileBrand } from '../shared/format';
 import { Brand } from './models';
 import { API_BASE } from './portal.config';
 
@@ -27,6 +28,8 @@ export class CompanyService {
   private readonly logos = new Map<string, string | null>();
 
   constructor() {
+    // saved files (PDF prints, CSV exports) are named with the active company's code
+    effect(() => setFileBrand(this.active()?.code));
     effect(() => {
       const c = this.active();
       const key = c?.logoUpdatedAt ? `${c.id}@${c.logoUpdatedAt}` : null;

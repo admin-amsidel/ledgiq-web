@@ -93,6 +93,8 @@ export interface VoucherRequest {
   voucherClass: VoucherClass; voucherDate: string; partyLedgerId?: number | null; accountLedgerId?: number | null;
   placeOfSupply?: string | null; reference?: string | null; narration?: string | null; lines: LineRequest[]; version?: number | null;
   terms?: string | null;
+  /** Text printed before the items (a covering note, scope of work...); paragraphs and line breaks kept. */
+  intro?: string | null;
   /** A quotation to someone who is not a customer ledger (partyLedgerId empty): their details as typed. */
   partyName?: string | null; partyAddress?: string | null; partyGstin?: string | null; partyPhone?: string | null;
   /** A discount on the total (quotations and sales invoices): PCT or AMT and its value. Quotations: one GST rate for all lines. */
@@ -108,7 +110,7 @@ export interface LineView {
 export interface Voucher {
   id?: number; voucherClass: VoucherClass; voucherNumber: string; voucherDate: string; partyLedgerId?: number; partyName?: string;
   partyGstin?: string; partyAddress?: string; partyPhone?: string; accountLedgerId?: number; placeOfSupply?: string; interState: boolean;
-  reference?: string; narration?: string; terms?: string; status: 'POSTED' | 'CANCELLED';
+  reference?: string; narration?: string; terms?: string; intro?: string | null; status: 'POSTED' | 'CANCELLED';
   billDiscountType?: 'PCT' | 'AMT' | null; billDiscountValue?: number | null; billDiscount: number; billGstRate?: number | null; taxableTotal: number; cgstTotal: number;
   sgstTotal: number; igstTotal: number; taxTotal: number; roundOff: number; grandTotal: number; amountInWords: string;
   lines: LineView[]; postings: { ledgerId: number; ledgerName: string; debit?: number; credit?: number }[];

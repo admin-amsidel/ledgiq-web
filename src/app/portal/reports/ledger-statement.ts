@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { DayPipe, downloadCsv, drCr, DrCrPipe, fyStart, MoneyPipe, today } from '../../shared/format';
+import { DayPipe, downloadCsv, drCr, DrCrPipe, fyStart, MoneyPipe, today, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -91,7 +91,7 @@ export class LedgerStatementPage {
   }
 
   protected print(): void {
-    window.print();
+    printAs(`${this.st()?.ledgerName ?? 'Ledger'} statement ${this.st()?.from ?? this.from} to ${this.st()?.to ?? this.to}`);
   }
 
   protected export(): void {

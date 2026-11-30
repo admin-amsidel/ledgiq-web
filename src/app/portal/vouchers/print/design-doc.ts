@@ -7,7 +7,7 @@ import { Design, specOf, sqftOf } from '../../drawings/design';
 import { Costing } from '../../drawings/costing';
 import { Drawing } from '../../drawings/drawing';
 import { CostingPrint } from './costing-print';
-import { bankRows, discountOf, docColors, dmy, lineValue, drawnTotals, isAreaUnit, n2, PrintDoc, printLines, points, qtyText, singleRate, stateName } from './print-doc';
+import { bankRows, discountOf, introParts, docColors, dmy, lineValue, drawnTotals, isAreaUnit, n2, PrintDoc, printLines, points, qtyText, singleRate, stateName } from './print-doc';
 
 interface Block {
   no: number;
@@ -79,6 +79,16 @@ interface Block {
             <div><span>Items</span>{{ blocks().length }}</div></div>
         </section>
 
+        @if (v.intro) {
+          @let ip = intro();
+          <section class="intro">
+            @if (ip.body) { <div class="pre">{{ ip.body }}</div> }
+            @if (ip.signFor || ip.signAs) {
+          <div class="signoff">@if (ip.signFor) { <div class="for">For {{ ip.signFor }}</div> }<div class="sig-space"></div><div>{{ ip.signAs || 'Authorised Signatory' }}</div></div>
+        }
+          </section>
+        }
+
         @for (b of drawn(); track b.no) {
           @let ds = b.design!;
           <section class="win">
@@ -115,11 +125,11 @@ interface Block {
                   <tr><td>Value (before GST)</td><td class="r b">{{ n(b.amount) }}</td><td>INR</td></tr>
                   @if (b.gstRate) { <tr><td>GST</td><td class="r">{{ b.gstRate }}</td><td>%</td></tr> }
                 </table>
-                <table class="grid">
-                  <tr><th class="subh">Profile &amp; specification</th></tr>
-                  <tr><td class="top">@for (p of b.profile; track $index) { <div>{{ p }}</div> }</td></tr>
-                  @if (b.hsn) { <tr><td>HSN/SAC : {{ b.hsn }}</td></tr> }
-                </table>
+                <div class="spec">
+                  <div class="subh">Profile &amp; specification</div>
+                  <div class="spec-body">@for (p of b.profile; track $index) { <div>{{ p }}</div> }</div>
+                  @if (b.hsn) { <div class="spec-hsn">HSN/SAC : {{ b.hsn }}</div> }
+                </div>
                 @if (b.costing; as c) { <app-costing-print [costing]="c" [compact]="true" class="in-block" /> }
               </div>
             </div>
@@ -191,11 +201,13 @@ interface Block {
   `,
   styles: `
     :host { display: block; }
-    .ddoc { width: 100%; border-collapse: collapse; background: #fff; color: #111; font: 12px/1.4 'Segoe UI', Helvetica, Arial, sans-serif;
+    /* fixed layout: the document is exactly the page (or screen) width; its contents shrink to fit, never widen it */
+    .ddoc { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; background: #fff; color: #111; font: 12px/1.4 'Segoe UI', Helvetica, Arial, sans-serif;
       border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
     .ddoc > thead > tr > td, .ddoc > tbody > tr > td { padding: 16px 20px; }
     .ddoc > tbody > tr > td { padding-top: 0; }
     .dh { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    .dh > *, .to > * { min-width: 0; }
     .dh img { width: 108px; height: 108px; object-fit: contain; }
     .co { display: grid; justify-items: end; text-align: right; font-size: 11px; max-width: 440px; }
     .co .name { font-size: 17px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
@@ -208,22 +220,34 @@ interface Block {
     .to .meta { display: grid; gap: 2px; align-content: start; }
     .to .meta span { display: inline-block; min-width: 110px; color: #555; }
     .pre { white-space: pre-line; }
+    .intro { margin: 0 0 14px; font-size: 12px; line-height: 1.6; }
+    .signoff { margin: 16px 0 4px; break-inside: avoid; page-break-inside: avoid; }
+    .signoff .for { font-weight: 700; font-size: 12.5px; letter-spacing: .04em; }
+    .signoff .sig-space { height: 60px; }
     .b { font-weight: 700; }
     .muted { color: #666; font-size: 10.5px; }
     .win { margin: 0 0 14px; break-inside: avoid; page-break-inside: avoid; }
-    table.grid { width: 100%; border-collapse: collapse; }
+    table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
     table.grid + table.grid { margin-top: -1px; }
-    .grid th, .grid td { border: 1px solid #5a5a5a; padding: 3px 6px; text-align: left; vertical-align: middle; font-size: 11.5px; }
+    .grid th, .grid td { overflow-wrap: anywhere; border: 1px solid #5a5a5a; padding: 3px 6px; text-align: left; vertical-align: middle; font-size: 11.5px; }
     .grid th { background: var(--doc-soft); font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .grid th.subh { background: var(--doc-dark); color: var(--doc-accent); letter-spacing: .06em; }
     .grid .r { text-align: right; font-variant-numeric: tabular-nums; }
     .grid td.top { vertical-align: top; }
     .grid .hl { background: var(--doc-soft); font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .grid tr.grand td { background: var(--doc-soft); font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .wrow { display: grid; grid-template-columns: 50% 50%; margin-top: -1px; }
+    .wrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: -1px; }
+    .wpic, .wdata { min-width: 0; }
+    .wpic app-drawing { max-width: 100%; overflow: hidden; }
     .wpic { border: 1px solid #5a5a5a; border-right: 0; padding: 8px; display: grid; gap: 6px; align-content: start; }
     .wpic .cap { text-align: center; font-size: 10.5px; color: #444; }
-    .wdata { display: grid; align-content: start; }
+    .wdata { display: flex; flex-direction: column; }
+    /* the specification box fills the column down to the bottom of the drawing beside it */
+    .spec { flex: 1 1 auto; display: flex; flex-direction: column; border: 1px solid #5a5a5a; margin-top: -1px; font-size: 11.5px; }
+    .spec .subh { background: var(--doc-dark); color: var(--doc-accent); font-weight: 700; letter-spacing: .06em; padding: 3px 6px;
+      border-bottom: 1px solid #5a5a5a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .spec-body { flex: 1 1 auto; padding: 3px 6px; }
+    .spec-hsn { border-top: 1px solid #5a5a5a; padding: 3px 6px; }
     .wdata app-costing-print.in-block { margin-top: -1px; }
     .terms { font-size: 11.5px; padding-top: 4px; break-inside: avoid; page-break-inside: avoid; }
     .terms h4 { font-size: 12.5px; text-decoration: underline; margin: 10px 0 8px; }
@@ -239,7 +263,7 @@ interface Block {
       .ddoc { border: 0; box-shadow: none; border-radius: 0; }
       .ddoc > thead > tr > td, .ddoc > tbody > tr > td { padding-left: 0; padding-right: 0; }
       .ddoc > thead { display: table-header-group; }
-      .wrow { grid-template-columns: 50% 50%; }
+      .wrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .wpic { border-right: 0; border-bottom: 1px solid #5a5a5a; }
     }
   `,
@@ -252,6 +276,7 @@ export class DesignDoc {
   protected readonly rate = computed(() => singleRate(this.doc().v));
   protected readonly terms = computed(() => points(this.doc().v.terms));
   protected readonly bank = computed(() => bankRows(this.doc().company));
+  protected readonly intro = computed(() => introParts(this.doc().v.intro, this.doc().company?.legalName || this.doc().company?.name));
   protected readonly totals = computed(() => drawnTotals(printLines(this.doc().v)));
   protected readonly disc = computed(() => discountOf(this.doc().v));
 
@@ -275,7 +300,8 @@ export class DesignDoc {
       profile: [
         `Product : ${spec.product}`, `Profile Colour : ${spec.color}`, `Type : ${spec.type}`,
         ...(spec.openings ? [`Openings : ${spec.openings}`] : []), ...(spec.channels ? [`Sliding : ${spec.channels}`] : []),
-        ...(spec.grill ? [`Grill : ${spec.grill}`] : []), ...(spec.extras ? [`Extras : ${spec.extras}`] : []), ...b.notes,
+        ...(spec.grill ? [`Grill : ${spec.grill}`] : []), ...(spec.shutter ? [`Shutter : ${spec.shutter}`] : []), ...(spec.extras ? [`Extras : ${spec.extras}`] : []),
+        ...(design.specs ?? []).map((s) => (s.label ? `${s.label} : ${s.value}` : s.value)), ...b.notes,
       ],
     };
   }));

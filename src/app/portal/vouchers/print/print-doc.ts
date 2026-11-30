@@ -69,6 +69,33 @@ export const stateName = (code?: string | null) => STATES.find((s) => s.code ===
 export const points = (text?: string | null): string[] =>
   (text ?? '').split(/\r?\n/).map((s) => s.trim().replace(/^[*-]\s*/, '')).filter(Boolean);
 
+/** The note before the items, with the sign-off it ends with (if any) taken out to be printed as a signature block. */
+export interface IntroParts { body: string; signFor: string | null; signAs: string | null; }
+
+/**
+ * Splits the sign-off off the end of the note before the items: a last line "Authorized Signatory" (with or without a
+ * "For <name>" line above it), or a last line "For <company name>". Anything else stays in the note as typed.
+ */
+export function introParts(text: string | null | undefined, companyName?: string | null): IntroParts {
+  const lines = (text ?? '').split(/\r?\n/);
+  const trimEnd = () => { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); };
+  const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  trimEnd();
+  let signAs: string | null = null, signFor: string | null = null;
+  if (lines.length && /^\s*authori[sz]ed\s+signator(y|ies)\s*[.:]?\s*$/i.test(lines[lines.length - 1])) {
+    signAs = lines.pop()!.trim().replace(/[.:]$/, '');
+    trimEnd();
+  }
+  const last = lines[lines.length - 1]?.trim() ?? '';
+  const m = /^for\s+(.{1,80}?)[\s,.:]*$/i.exec(last);
+  if (m && (signAs || (companyName && squash(m[1]) === squash(companyName)))) {
+    signFor = m[1];
+    lines.pop();
+    trimEnd();
+  }
+  return { body: lines.join('\n'), signFor, signAs };
+}
+
 /** "dd-mm-yyyy" from an ISO date. */
 export const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('-') : '');
 

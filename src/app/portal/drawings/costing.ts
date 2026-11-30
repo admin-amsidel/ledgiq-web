@@ -23,7 +23,7 @@ export interface Costing {
 
 // ------------------------------------------------------------------ rates (Company-Product catalog.json)
 
-const SETTINGS = { wastagePct: 8, marginPct: 25, meshRatePerSqm: 350, installationRatePerSqm: 250, grillRatePerSqm: 1500 };
+const SETTINGS = { wastagePct: 8, marginPct: 25, meshRatePerSqm: 350, installationRatePerSqm: 250, grillRatePerSqm: 1500, louvreRatePerSqm: 2600, shutterRatePerSqm: 2200, glassLouvreRatePerSqm: 3200 };
 /** Per series: frame, sash and mullion rate per running metre. */
 const SERIES_RATES: Record<string, [number, number, number]> = {
   'UPVC-C60': [450, 520, 480], 'UPVC-S88': [520, 480, 450], 'UPVC-D70': [560, 780, 560],
@@ -78,7 +78,7 @@ export function defaultCosting(d: Design): Costing {
   // transoms: between rows, except where a column's panel runs through
   for (let r = 1; r < nr; r++) for (let c = 0; c < nc; c++) if (!isMerged(d, r, c)) mullionMm += cols[c];
 
-  let sashMm = 0, glassSqm = 0, solidSqm = 0, openingSqm = 0, grillSqm = 0;
+  let sashMm = 0, glassSqm = 0, solidSqm = 0, openingSqm = 0, grillSqm = 0, louvreSqm = 0, shutterSqm = 0, glassLouvreSqm = 0;
   const hw = new Map<string, [number, number]>();
   for (let r = 0; r < nr; r++) {
     for (let c = 0; c < nc; c++) {
@@ -102,6 +102,8 @@ export function defaultCosting(d: Design): Costing {
       const a = (Math.max(0, gw) * Math.max(0, gh)) / 1e6;
       if (p.fill === 'SOLID') solidSqm += a; else glassSqm += a;
       if (p.grill) grillSqm += a;
+      if (p.shutter === 'LOUVRE') louvreSqm += a; else if (p.shutter === 'SOLID') shutterSqm += a;
+      else if (p.shutter === 'GLASS_LOUVRE') glassLouvreSqm += a;
       const [name, price] = HARDWARE[p.opening];
       const e = hw.get(name) ?? [0, price];
       e[0]++;
@@ -122,6 +124,9 @@ export function defaultCosting(d: Design): Costing {
   hw.forEach(([count, price], name) => add(name, count, 'set', price));
   if (d.mesh && openingSqm > 0) add('Mosquito mesh', openingSqm, 'sqm', SETTINGS.meshRatePerSqm);
   if (grillSqm > 0) add('Safety grill (MS bars, painted)', grillSqm, 'sqm', SETTINGS.grillRatePerSqm);
+  if (louvreSqm > 0) add('Louvred shutter (air & light pass)', louvreSqm, 'sqm', SETTINGS.louvreRatePerSqm * cf);
+  if (glassLouvreSqm > 0) add('Glass louvres (blades, frame & operator)', glassLouvreSqm, 'sqm', SETTINGS.glassLouvreRatePerSqm);
+  if (shutterSqm > 0) add('Solid shutter (no air / light)', shutterSqm, 'sqm', SETTINGS.shutterRatePerSqm * cf);
   const profileCost = out.filter((x) => x.unit === 'm').reduce((s, x) => s + x.qty * x.rate, 0);
   add(`Profile cutting wastage ${SETTINGS.wastagePct}%`, 1, 'lot', (profileCost * SETTINGS.wastagePct) / 100);
   const areaSqm = (W * H) / 1e6;

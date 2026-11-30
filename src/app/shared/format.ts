@@ -75,7 +75,47 @@ export class DayPipe implements PipeTransform {
   }
 }
 
-/** Saves a table as a CSV file Excel opens (UTF-8 with BOM, so ₹ and names show right). */
+/** "30-11-2026": an ISO date (default today) as it goes into a file name. */
+export const fileDate = (iso?: string | null) => (iso || today()).slice(0, 10).split('-').reverse().join('-');
+
+/** The active company's code (e.g. HQ), put in front of every saved file's name; kept up to date by CompanyService. */
+let fileBrandCode = '';
+export function setFileBrand(code?: string | null): void {
+  fileBrandCode = (code ?? '').trim();
+}
+
+/**
+ * A file name with the company code and the date: "HQ Quotation QTN-3 sam 30-11-2026". The active company's code goes
+ * in front (unless the name already starts with it); ISO dates in it become dd-mm-yyyy, and a name with no date gets
+ * today's appended.
+ * Characters Windows does not allow in file names (/ \ : * ? " < > |) become "-".
+ */
+export function datedName(name: string): string {
+  let n = name.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3-$2-$1');
+  if (!/\d{2}-\d{2}-\d{4}/.test(n)) n = `${n} ${fileDate()}`;
+  const code = fileBrandCode.toLowerCase(), lower = n.toLowerCase();
+  const hasCode = lower.startsWith(code) && !/[a-z0-9]/.test(lower.charAt(code.length));
+  if (code && !hasCode) n = `${fileBrandCode} ${n}`;
+  return n.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The browser's print dialog. "Save as PDF" there names the file after the page title, so the title is set to the
+ * given name (with its date, see datedName) while the dialog is open, then put back.
+ */
+export function printAs(name: string): void {
+  const before = document.title;
+  document.title = datedName(name);
+  const restore = () => {
+    document.title = before;
+    window.removeEventListener('afterprint', restore);
+  };
+  window.addEventListener('afterprint', restore);
+  window.print();
+  setTimeout(restore, 1000);
+}
+
+/** Saves a table as a CSV file Excel opens (UTF-8 with BOM, so ₹ and names show right). Its name gets the date. */
 export function downloadCsv(name: string, header: string[], rows: (string | number | null | undefined)[][]): void {
   const cell = (v: string | number | null | undefined) => {
     const s = v == null ? '' : String(v);
@@ -85,7 +125,7 @@ export function downloadCsv(name: string, header: string[], rows: (string | numb
   const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = name.endsWith('.csv') ? name : `${name}.csv`;
+  a.download = `${datedName(name.replace(/\.csv$/i, ''))}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

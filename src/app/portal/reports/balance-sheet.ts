@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { DayPipe, fyStart, MoneyPipe, today } from '../../shared/format';
+import { DayPipe, fyStart, MoneyPipe, today, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -79,6 +79,6 @@ export class BalanceSheetPage {
   }
 
   protected print(): void {
-    window.print();
+    printAs(`Balance sheet as on ${this.asOf}`);
   }
 }

@@ -9,7 +9,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { DayPipe, MoneyPipe } from '../../shared/format';
+import { DayPipe, fileDate, MoneyPipe, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem, AuthService } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -17,7 +17,7 @@ import { PrintStyle, STATES, Voucher, VOUCHER_LOOK, VoucherClass } from '../mode
 import { keyName } from '../shortcuts.service';
 import { CostingPrint } from './print/costing-print';
 import { DesignDoc } from './print/design-doc';
-import { discountOf, docColors, PrintDoc, printLines, qtyWithPieces } from './print/print-doc';
+import { discountOf, docColors, introParts, PrintDoc, printLines, qtyWithPieces } from './print/print-doc';
 import { TableDoc } from './print/table-doc';
 
 const STYLE_KEY = 'ledgiq.printStyle.';
@@ -97,6 +97,15 @@ const STYLES: { value: PrintStyle; label: string; icon: string }[] = [
               @if (v.partyPhone && v.voucherClass === 'QUOTATION') { <p>Ph {{ v.partyPhone }}</p> }</div>
             <div><small>Place of supply</small><b>{{ stateName(v.placeOfSupply) }}</b><p>{{ v.interState ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)' }}</p></div>
           </section>
+          @if (v.intro) {
+            @let ip = introOf(v);
+            <section class="intro-wrap">
+              @if (ip.body) { <p class="intro">{{ ip.body }}</p> }
+              @if (ip.signFor || ip.signAs) {
+          <div class="signoff">@if (ip.signFor) { <div class="for">For {{ ip.signFor }}</div> }<div class="sig-space"></div><div>{{ ip.signAs || 'Authorised Signatory' }}</div></div>
+        }
+            </section>
+          }
           <table class="tbl">
             <thead><tr><th>#</th><th>Item</th><th>HSN/SAC</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Disc %</th>
               <th class="num">Taxable</th><th class="num">GST %</th>@if (v.interState) { <th class="num">IGST</th> } @else { <th class="num">CGST</th><th class="num">SGST</th> }</tr></thead>
@@ -170,6 +179,11 @@ const STYLES: { value: PrintStyle; label: string; icon: string }[] = [
     .doc__logo { width: 92px; height: 92px; object-fit: contain; flex: none; }
     .doc__co { flex: 1; }
     .terms { margin: 4px 0 0; padding-left: 20px; }
+    .intro { white-space: pre-line; margin: 0; line-height: 1.55; }
+    .intro-wrap { margin: 0 0 14px; }
+    .signoff { margin: 16px 0 4px; break-inside: avoid; page-break-inside: avoid; }
+    .signoff .for { font-weight: 700; font-size: 12.5px; letter-spacing: .04em; }
+    .signoff .sig-space { height: 60px; }
     .costing-p { margin-top: 12px; }
     .logo-hint { margin: -4px 0 12px; font-size: .82rem; color: var(--muted); }
     .logo-hint a { color: var(--brass-dark); }
@@ -222,6 +236,11 @@ export class VoucherViewPage {
     .filter((p) => p.costing).map((p) => ({ costing: p.costing!, title: `${p.l.lineNo}. ${p.design ? p.design.label + ' ' : ''}${p.l.itemName ?? ''}` })));
   /** The print style, remembered per entry type in this browser. */
   protected readonly style = signal<PrintStyle>('CLASSIC');
+  /** The note before the items, with its sign-off split off to print as a signature block. */
+  protected introOf(v: Voucher) {
+    return introParts(v.intro, this.company.active()?.legalName || this.company.active()?.name);
+  }
+
   protected readonly terms = computed(() => (this.v()?.terms ?? '').split(/\r?\n/).map((t) => t.trim()).filter(Boolean));
   protected readonly printDoc = computed<PrintDoc | null>(() => {
     const v = this.v();
@@ -267,18 +286,11 @@ export class VoucherViewPage {
     return STATES.find((s) => s.code === code)?.name ?? code ?? '';
   }
 
-  /** The browser's print dialog; "Save as PDF" there names the file after the document (Quotation QTN-5 Customer). */
+  /** The browser's print dialog; "Save as PDF" there names the file after the document (Quotation QTN-5 Customer 30-11-2026). */
   protected print(): void {
     const v = this.v();
-    const before = document.title;
-    if (v) document.title = [this.docTitle(), v.voucherNumber.replace(/\//g, '-'), v.partyName].filter(Boolean).join(' ');
-    const restore = () => {
-      document.title = before;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-    setTimeout(restore, 1000);
+    if (!v) { window.print(); return; }
+    printAs([this.docTitle(), v.voucherNumber.replace(/\//g, '-'), v.partyName, fileDate(v.voucherDate)].filter(Boolean).join(' '));
   }
 
   protected cancel(): void {

@@ -225,5 +225,8 @@ kbd.key { font: 600 .66rem/1 var(--body); padding: 3px 6px; border-radius: 5px; 
   .p-main { padding: 0 !important; max-width: none; }
   .p-card { box-shadow: none; border: 0; padding: 0; }
   body { font-size: 12px; }
+  /* the screen clips anything wider than the window; on paper let the browser scale it down to the page instead */
+  html, body { overflow: visible !important; }
+  .p-layout, .p-main { display: block !important; width: auto !important; min-width: 0 !important; }
   html, body, app-portal-shell, .p-shell, .p-body, .p-main { background: #fff !important; background-image: none !important; }
 }

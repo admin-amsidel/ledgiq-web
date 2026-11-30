@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
-import { DayPipe, downloadCsv, fyStart, MoneyPipe, today } from '../../shared/format';
+import { DayPipe, downloadCsv, fyStart, MoneyPipe, today, printAs } from '../../shared/format';
 import { ApiService } from '../api.service';
 import { apiProblem } from '../auth.service';
 import { CompanyService } from '../company.service';
@@ -74,7 +74,7 @@ export class StockSummaryPage {
   }
 
   protected print(): void {
-    window.print();
+    printAs(`Stock summary ${this.from} to ${this.to}`);
   }
 
   protected export(): void {

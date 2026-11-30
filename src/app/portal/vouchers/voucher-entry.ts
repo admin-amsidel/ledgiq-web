@@ -168,6 +168,13 @@ const r2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
       </section>
 
       @if (trade()) {
+        <section class="p-card intro-card">
+          <div class="pf"><label for="v-intro">Note before the items <span class="opt">(optional; printed above the items on every print style; leave a blank line between paragraphs)</span></label>
+            <textarea pTextarea id="v-intro" name="intro" [(ngModel)]="intro" rows="3" maxlength="4000" data-enter-stop
+                      placeholder="e.g. Dear Sir, as discussed at site, we are pleased to quote for the uPVC windows and doors as below..."></textarea>
+            <small class="hint">End with “For {{ company.active()?.legalName || company.active()?.name || 'your company' }}” and “Authorized Signatory” on their own lines to print them as a signature block.
+              @if (intro.length > 3600) { {{ 4000 - intro.length }} characters left. }</small></div>
+        </section>
         <section class="p-card">
           <div class="table-wrap">
             <table class="tbl lines">
@@ -385,6 +392,7 @@ const r2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
     .use-typed { display: flex; gap: 8px; align-items: center; width: 100%; border: 0; background: var(--accent-soft); color: var(--brass-dark);
       border-radius: 8px; padding: 8px 10px; font: 600 .85rem var(--body); cursor: pointer; text-align: left; }
     .terms textarea { width: 100%; }
+    .intro-card textarea { width: 100%; resize: vertical; }
     .entry .p-card + .p-card { margin-top: 16px; }
     :host ::ng-deep .err { margin-top: 12px; display: block; }
   `,
@@ -427,6 +435,8 @@ export class VoucherEntry {
   protected contraAmount: number | null = null;
   protected itemLines: ItemLine[] = [];
   protected terms = '';
+  /** Printed before the items. */
+  protected intro = '';
   protected readonly gstRates = GST_RATES;
   protected readonly discTypes = [{ value: 'PCT', label: '%' }, { value: 'AMT', label: '₹' }];
   protected readonly billGstOptions = [{ value: null, label: 'As on each line' }, ...GST_RATES.map((r) => ({ value: r.value, label: `${r.value}% on all lines` }))];
@@ -606,6 +616,7 @@ export class VoucherEntry {
     this.toId = null;
     this.itemLines = [blankItem(), blankItem()];
     this.terms = this.cls() === 'QUOTATION' ? DEFAULT_QUOTATION_TERMS : '';
+    this.intro = '';
     this.typedParty.set(false);
     this.typed = { name: '', phone: '', gstin: '', address: '' };
     this.billDiscType = 'PCT';
@@ -635,6 +646,7 @@ export class VoucherEntry {
       this.pos = v.placeOfSupply ?? null;
       this.itemLines = v.lines.map((l) => lineFrom(l));
       this.terms = v.terms ?? '';
+      this.intro = v.intro ?? '';
       this.typedParty.set(!v.partyLedgerId && !!v.partyName);
       this.billDiscType = v.billDiscountType ?? 'PCT';
       this.billDiscValue = v.billDiscountValue ?? null;
@@ -664,6 +676,7 @@ export class VoucherEntry {
     this.pos = q.placeOfSupply ?? this.pos;
     this.reference = q.voucherNumber;
     this.narration = q.narration ?? '';
+    this.intro = q.intro ?? '';
     this.terms = (q.terms ?? '').split(/\r?\n/).filter((t) => !/valid for/i.test(t)).join('\n');
     // an invoice needs items from the masters: a typed item becomes the item of the same name, or is left to be picked
     this.itemLines = [...q.lines.map((l) => {
@@ -922,6 +935,7 @@ export class VoucherEntry {
       voucherClass: c, voucherDate: this.date, partyLedgerId: this.trade() && !(this.quotation() && this.typedParty()) ? this.partyId : null, accountLedgerId: this.trade() ? this.accountId : null,
       placeOfSupply: this.trade() ? this.pos : null, reference: this.reference || null, narration: this.narration || null, lines,
       version: this.loaded()?.version ?? null, terms: this.trade() ? this.terms.trim() || null : null,
+      intro: this.trade() ? this.intro.trim() || null : null,
       billDiscountType: this.billDiscountAllowed() && this.billDiscValue ? this.billDiscType : null,
       billDiscountValue: this.billDiscountAllowed() && this.billDiscValue ? this.billDiscValue : null,
       billGstRate: this.quotation() ? this.billGst : null,

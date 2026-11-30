@@ -18,15 +18,24 @@ export type OpeningType =
 export type Fill = 'GLASS' | 'SOLID';
 
 export type Grill = 'BARS' | 'HBARS' | 'GRID';
+/**
+ * A shutter over the panel: louvred (frame-colour slats; air and light pass), solid (closed; no air or light), or glass
+ * louvres (horizontal glass blades across the whole panel; light passes, air when the blades are open).
+ */
+export type Shutter = 'LOUVRE' | 'SOLID' | 'GLASS_LOUVRE';
 
 /**
  * One panel (cell) of the grid.
  * track: the sliding channel it runs in, 1 = front (outside) … tracks = back (inside); used when Design.tracks is set.
  * grill: safety bars inside the panel (vertical bars, horizontal bars, or a grid); none when unset.
+ * shutter: a louvred (air and light pass) or solid (no air or light) shutter over the panel; none when unset.
  * mergeUp: joined with the panel above into one tall panel (a door through two rows); its own opening, fill and grill are
  * not used then: the panel above decides them.
  */
-export interface Panel { opening: OpeningType; fill: Fill; track?: number; grill?: Grill; mergeUp?: boolean; }
+export interface Panel { opening: OpeningType; fill: Fill; track?: number; grill?: Grill; shutter?: Shutter; mergeUp?: boolean; }
+
+/** A line typed in by hand for the printed "Profile & specification", e.g. Handle : Black, SS 304. */
+export interface SpecLine { label: string; value: string; }
 
 /** One door, window or frame, in millimetres. */
 export interface Design {
@@ -50,6 +59,8 @@ export interface Design {
   mesh: boolean;
   /** Sliding channels in the frame (2, 3 or 4); unset = sliding sashes alternate on two. */
   tracks?: number;
+  /** Extra lines typed in for the printed "Profile & specification", after the ones worked out from the drawing. */
+  specs?: SpecLine[];
 }
 
 export interface ProfileSeries { code: string; name: string; kind: string; frameDepth: number; frameFace: number; sashFace: number; mullionFace: number; }
@@ -68,6 +79,10 @@ export const OPENING_LABELS: Record<OpeningType, string> = {
 export const PRODUCT_LABELS: Record<ProductType, string> = { WINDOW: 'Window', DOOR: 'Door', FRAME: 'Frame only' };
 
 export const GRILL_LABELS: Record<Grill, string> = { BARS: 'Vertical bars', HBARS: 'Horizontal bars', GRID: 'Grid' };
+export const SHUTTER_LABELS: Record<Shutter, string> = {
+  LOUVRE: 'Louvred – air & light pass', SOLID: 'Solid – no air / light',
+  GLASS_LOUVRE: 'Glass louvres – light pass, air when open',
+};
 
 export const isOpening = (o: OpeningType) => o !== 'FIXED';
 export const isSliding = (o: OpeningType) => o === 'SLIDING_L' || o === 'SLIDING_R';
@@ -138,6 +153,7 @@ export function specOf(d: Design) {
     shutters: shutterText(d),
     extras: d.mesh ? 'Mosquito mesh' : null,
     grill: grillText(d),
+    shutter: panelShutterText(d),
   };
 }
 
@@ -319,6 +335,15 @@ export function grillText(d: Design): string | null {
   return [...by].map(([g, list]) => `${GRILL_LABELS[g]}: panel${list.length > 1 ? 's' : ''} ${list.join(', ')}`).join(' · ');
 }
 
+/** "Louvred – air & light pass: panels 1, 3 · Solid – no air / light: panel 2", numbered like grillText(); null = none. */
+export function panelShutterText(d: Design): string | null {
+  if (d.productType === 'FRAME') return null;
+  const by = new Map<Shutter, number[]>();
+  ownPanels(d).forEach((p, i) => { if (p.shutter) by.set(p.shutter, [...(by.get(p.shutter) ?? []), i + 1]); });
+  if (!by.size) return null;
+  return [...by].map(([k, list]) => `${SHUTTER_LABELS[k]}: panel${list.length > 1 ? 's' : ''} ${list.join(', ')}`).join(' · ');
+}
+
 // ------------------------------------------------------------------ reading a saved design
 
 const OPENINGS = Object.keys(OPENING_LABELS) as OpeningType[];
@@ -351,13 +376,17 @@ export function parseDesign(json: string | null | undefined): Design | null {
     const opening = OPENINGS.includes(p['opening'] as OpeningType) ? (p['opening'] as OpeningType) : 'FIXED';
     const track = Number(p['track']);
     const grill = p['grill'] === 'BARS' || p['grill'] === 'HBARS' || p['grill'] === 'GRID' ? p['grill'] : null;
+    const shutter = p['shutter'] === 'LOUVRE' || p['shutter'] === 'SOLID' || p['shutter'] === 'GLASS_LOUVRE' ? p['shutter'] : null;
     const mergeUp = i >= columns.length && p['mergeUp'] === true;
     return { opening, fill: p['fill'] === 'SOLID' ? 'SOLID' : 'GLASS', ...(track >= 1 && track <= 4 ? { track: Math.round(track) } : {}),
-      ...(grill ? { grill } : {}), ...(mergeUp ? { mergeUp: true } : {}) } as Panel;
+      ...(grill ? { grill } : {}), ...(shutter ? { shutter } : {}), ...(mergeUp ? { mergeUp: true } : {}) } as Panel;
   });
   const material = MATERIALS.find((m) => m.code === raw['material']) ?? MATERIALS[0];
   const series = material.series.find((s) => s.code === raw['series']) ?? material.series[0];
   const tracks = Number(raw['tracks']);
+  const specs = (Array.isArray(raw['specs']) ? raw['specs'] : []).slice(0, 20)
+    .map((x) => ({ label: text((x as Record<string, unknown>)?.['label'], 40).trim(), value: text((x as Record<string, unknown>)?.['value'], 200).trim() }))
+    .filter((x) => x.label || x.value);
   return {
     label: text(raw['label'], 20) || (productType === 'WINDOW' ? 'W1' : 'D1'),
     location: text(raw['location'], 60),
@@ -366,6 +395,7 @@ export function parseDesign(json: string | null | undefined): Design | null {
     glass: GLASS.find((g) => g.code === raw['glass'])?.code ?? 'CLR5',
     width, height, columns, rows, panels, mesh: raw['mesh'] === true,
     ...(tracks >= 2 && tracks <= 4 ? { tracks: Math.round(tracks) } : {}),
+    ...(specs.length ? { specs } : {}),
   };
 }
 

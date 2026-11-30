@@ -5,7 +5,7 @@
 import { Component, computed, input } from '@angular/core';
 import { sizeText } from '../../drawings/design';
 import { CostingPrint } from './costing-print';
-import { bankRows, discountOf, docColors, dmy, lineValue, n2, PrintDoc, printLines, points, qtyWithPieces, singleRate, stateName } from './print-doc';
+import { bankRows, discountOf, introParts, docColors, dmy, lineValue, n2, PrintDoc, printLines, points, qtyWithPieces, singleRate, stateName } from './print-doc';
 
 /**
  * The Table style: the letterhead with the logo in a bordered box, the customer and document details, every item in a
@@ -49,6 +49,16 @@ import { bankRows, discountOf, docColors, dmy, lineValue, n2, PrintDoc, printLin
               <div><span class="k2">Place of supply</span>: {{ pos() }}</div>
             </td></tr>
       </table>
+
+      @if (v.intro) {
+        @let ip = intro();
+        <table class="box"><tr><td class="intro">
+          @if (ip.body) { <div class="pre">{{ ip.body }}</div> }
+          @if (ip.signFor || ip.signAs) {
+          <div class="signoff">@if (ip.signFor) { <div class="for">For {{ ip.signFor }}</div> }<div class="sig-space"></div><div>{{ ip.signAs || 'Authorised Signatory' }}</div></div>
+        }
+        </td></tr></table>
+      }
 
       <table class="box pt">
         <colgroup><col style="width: 6%" /><col /><col style="width: 10%" /><col style="width: 11%" /><col style="width: 12%" />@if (anyDisc()) { <col style="width: 7%" /> }<col style="width: 14%" /></colgroup>
@@ -106,7 +116,7 @@ import { bankRows, discountOf, docColors, dmy, lineValue, n2, PrintDoc, printLin
       border-radius: 12px; box-shadow: var(--shadow); }
     table.box { width: 100%; border-collapse: collapse; }
     table.box + table.box { margin-top: -1px; }
-    .box td, .box th { border: 1px solid #3a3a3a; padding: 5px 7px; vertical-align: top; }
+    .box td, .box th { border: 1px solid #3a3a3a; padding: 5px 7px; vertical-align: top; overflow-wrap: anywhere; }
     .head .logo { width: 128px; text-align: center; vertical-align: middle; }
     .head .logo img { width: 112px; height: 112px; object-fit: contain; display: block; margin: 0 auto; }
     .head .co { text-align: center; vertical-align: middle; font-size: 11.5px; }
@@ -116,6 +126,10 @@ import { bankRows, discountOf, docColors, dmy, lineValue, n2, PrintDoc, printLin
     .info .k { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--doc-label); font-weight: 700; }
     .info .k2 { display: inline-block; min-width: 96px; color: #444; }
     .pre { white-space: pre-line; }
+    .intro { padding: 8px 10px; font-size: 12px; line-height: 1.55; }
+    .signoff { margin: 16px 0 4px; break-inside: avoid; page-break-inside: avoid; }
+    .signoff .for { font-weight: 700; font-size: 12.5px; letter-spacing: .04em; }
+    .signoff .sig-space { height: 60px; }
     .pt th { background: var(--doc-soft); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; text-align: center;
       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .pt .pl { font-size: 11px; color: #333; }
@@ -147,6 +161,7 @@ export class TableDoc {
   /** Columns before the amount column. */
   protected readonly span = computed(() => (this.anyDisc() ? 6 : 5));
   protected readonly terms = computed(() => points(this.doc().v.terms));
+  protected readonly intro = computed(() => introParts(this.doc().v.intro, this.doc().company?.legalName || this.doc().company?.name));
   protected readonly bank = computed(() => bankRows(this.doc().company));
   protected readonly contact = computed(() => {
     const c = this.doc().company;

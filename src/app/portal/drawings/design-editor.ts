@@ -11,7 +11,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import {
-  COLORS, Design, designFromPreset, evenSplit, GLASS, Grill, GRILL_LABELS, grillText, isMerged, MATERIALS, onTrack, OPENING_LABELS, OpeningType,
+  COLORS, Design, designFromPreset, evenSplit, GLASS, Grill, GRILL_LABELS, grillText, panelShutterText, Shutter, SHUTTER_LABELS, isMerged, MATERIALS, onTrack, OPENING_LABELS, OpeningType,
   Panel, PRESETS, PRODUCT_LABELS, ProductType, sqftOf, trackOf, typeText,
 } from './design';
 import { Costing, defaultCosting, rowAmount, totals } from './costing';
@@ -86,11 +86,12 @@ export interface DesignResult { design: Design | null; costing: Costing | null; 
             <div class="panels" [style.grid-template-columns]="'repeat(' + w.columns.length + ', minmax(184px, 1fr))'">
               @for (p of w.panels; track $index; let i = $index) {
                 <div class="panel" [class.joined]="joined(i)">
-                  <small>{{ cellName(i) }}</small>
+                  <small class="pno">@if (!joined(i)) { <span class="num-badge">{{ panelNo(i) }}</span> }{{ cellName(i) }}</small>
                   @if (!joined(i)) {
                     <p-select [options]="openings" optionLabel="name" optionValue="code" [(ngModel)]="p.opening" (ngModelChange)="bump()" appendTo="body" styleClass="w-full" [ariaLabel]="cellName(i) + ' opening'" />
                     <p-select [options]="fills" optionLabel="name" optionValue="code" [(ngModel)]="p.fill" (ngModelChange)="bump()" appendTo="body" styleClass="w-full" [ariaLabel]="cellName(i) + ' fill'" />
                     <p-select [options]="grills" optionLabel="name" optionValue="code" [ngModel]="p.grill ?? null" (ngModelChange)="setGrill(p, $event)" appendTo="body" styleClass="w-full" [ariaLabel]="cellName(i) + ' grill'" />
+                    <p-select [options]="shutters" optionLabel="name" optionValue="code" [ngModel]="p.shutter ?? null" (ngModelChange)="setShutter(p, $event)" appendTo="body" styleClass="w-full" [ariaLabel]="cellName(i) + ' shutter'" />
                     @if (slides(i)) {
                       <p-select [options]="trackChoices()" optionLabel="name" optionValue="value" [ngModel]="p.track ?? null" (ngModelChange)="setTrack(p, $event)"
                                 appendTo="body" styleClass="w-full" [ariaLabel]="cellName(i) + ' track'" />
@@ -108,8 +109,20 @@ export interface DesignResult { design: Design | null; costing: Costing | null; 
             </div>
             @if (!w.tracks && hasSliding()) { <small class="muted hint2">Choose <b>Sliding tracks</b> above to put each sliding panel in a track of its own.</small> }
             @if (grillNote(); as g) { <small class="muted hint2">Grill · {{ g }}</small> }
+            @if (shutterNote(); as s) { <small class="muted hint2">Shutter · {{ s }}</small> }
             <label class="check"><p-checkbox [(ngModel)]="w.mesh" (ngModelChange)="bump()" [binary]="true" /> Mosquito mesh</label>
           }
+
+          <h4>Profile &amp; specification <span class="opt">(your own lines, printed after the ones from the drawing)</span></h4>
+          <datalist id="de-spec-labels">@for (l of specLabels; track l) { <option [value]="l"></option> }</datalist>
+          @for (s of w.specs ?? []; track $index; let i = $index) {
+            <div class="spec">
+              <input pInputText [(ngModel)]="s.label" maxlength="40" list="de-spec-labels" placeholder="Title, e.g. Handle" [attr.aria-label]="'Specification ' + (i + 1) + ' title'" />
+              <input pInputText [(ngModel)]="s.value" maxlength="200" placeholder="Details, e.g. Black, SS 304" [attr.aria-label]="'Specification ' + (i + 1) + ' details'" />
+              <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Remove specification line" (onClick)="removeSpec(i)" />
+            </div>
+          }
+          <p-button label="Add specification line" icon="pi pi-plus" [text]="true" size="small" (onClick)="addSpec()" [disabled]="(w.specs?.length ?? 0) >= 20" />
         </div>
 
         <div class="preview">
@@ -192,6 +205,9 @@ export interface DesignResult { design: Design | null; costing: Costing | null; 
     .scroll-hint { margin-bottom: 6px; }
     .panel { display: grid; gap: 4px; padding: 6px; border: 1px dashed var(--line); border-radius: 8px; }
     .panel small { color: var(--muted); font-size: .7rem; }
+    .panel .pno { display: flex; align-items: center; gap: 6px; }
+    .num-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #5235d6;
+      color: #5235d6; font-weight: 700; font-size: .68rem; background: #fff; }
     .panel.joined { background: var(--accent-softer); }
     .panel .jn { font-size: .78rem; padding: 6px 0; }
     .panel .tr { color: var(--brass-dark); font-weight: 600; }
@@ -221,6 +237,9 @@ export interface DesignResult { design: Design | null; costing: Costing | null; 
       background: var(--accent-softer); border: 1px solid var(--accent-line); width: fit-content; }
     .c-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
     .grow { flex: 1; }
+    .spec { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .spec input { width: 100%; }
+    h4 .opt { text-transform: none; letter-spacing: 0; font-weight: 400; }
   `,
 })
 export class DesignEditor {
@@ -240,6 +259,9 @@ export class DesignEditor {
   protected readonly openings = (Object.keys(OPENING_LABELS) as OpeningType[]).map((code) => ({ code, name: OPENING_LABELS[code] }));
   protected readonly fills = [{ code: 'GLASS', name: 'Glass' }, { code: 'SOLID', name: 'Solid panel' }];
   protected readonly grills = [{ code: null, name: 'No grill' }, ...(Object.keys(GRILL_LABELS) as Grill[]).map((code) => ({ code, name: 'Grill: ' + GRILL_LABELS[code].toLowerCase() }))];
+  protected readonly shutters = [{ code: null, name: 'No shutter' }, ...(Object.keys(SHUTTER_LABELS) as Shutter[]).map((code) => ({ code, name: 'Shutter: ' + SHUTTER_LABELS[code] }))];
+  /** Titles offered while typing a specification line (any other title can be typed). */
+  protected readonly specLabels = ['Hardware', 'Handle', 'Lock', 'Hinges', 'Rollers', 'Gasket', 'Glass thickness', 'Sealant', 'Finish', 'Warranty'];
   protected readonly trackOptions = [{ value: undefined, name: 'Automatic' }, { value: 2, name: '2 tracks' }, { value: 3, name: '3 tracks' }, { value: 4, name: '4 tracks' }];
   protected readonly presets = PRESETS.map((p) => ({ id: p.id, name: p.name, design: designFromPreset(p, '') }));
 
@@ -265,6 +287,7 @@ export class DesignEditor {
   });
   protected readonly type = computed(() => typeText(this.view()));
   protected readonly grillNote = computed(() => grillText(this.view()));
+  protected readonly shutterNote = computed(() => panelShutterText(this.view()));
   protected readonly hasSliding = computed(() => this.view().panels.some((p) => p.opening === 'SLIDING_L' || p.opening === 'SLIDING_R'));
   /** Automatic, or a track: 1 is the front (outside) channel, the last one the back (inside). */
   protected readonly trackChoices = computed(() => {
@@ -366,6 +389,26 @@ export class DesignEditor {
     this.bump();
   }
 
+  protected setShutter(p: Panel, k: Shutter | null): void {
+    if (k) p.shutter = k; else delete p.shutter;
+    this.bump();
+  }
+
+  /** The panel's number on the drawing: the real panels counted left to right, top to bottom. */
+  protected panelNo(i: number): number {
+    let n = 0;
+    for (let k = 0; k <= i; k++) if (!this.joined(k)) n++;
+    return n;
+  }
+
+  protected addSpec(): void {
+    (this.w.specs ??= []).push({ label: '', value: '' });
+  }
+
+  protected removeSpec(i: number): void {
+    this.w.specs?.splice(i, 1);
+  }
+
   protected setJoined(p: Panel, on: boolean): void {
     if (on) p.mergeUp = true; else delete p.mergeUp;
     this.bump();
@@ -378,8 +421,8 @@ export class DesignEditor {
 
   protected usePreset(id: string): void {
     const p = PRESETS.find((x) => x.id === id)!;
-    const keep = { label: this.w.label, location: this.w.location };
-    this.w = { ...designFromPreset(p, keep.label || this.suggestedLabel()), location: keep.location };
+    const keep = { label: this.w.label, location: this.w.location, specs: this.w.specs };
+    this.w = { ...designFromPreset(p, keep.label || this.suggestedLabel()), location: keep.location, ...(keep.specs ? { specs: keep.specs } : {}) };
     if (p.productType !== 'WINDOW' && /^W\d*$/.test(this.w.label)) this.w.label = this.w.label.replace('W', 'D');
     if (p.productType === 'WINDOW' && /^D\d*$/.test(this.w.label)) this.w.label = this.w.label.replace('D', 'W');
     this.warning.set('');
@@ -462,6 +505,8 @@ export class DesignEditor {
     d.label = d.label?.trim() || this.suggestedLabel();
     d.location = d.location?.trim() ?? '';
     if (d.tracks == null) delete d.tracks;
+    d.specs = (d.specs ?? []).map((s) => ({ label: s.label.trim(), value: s.value.trim() })).filter((s) => s.label || s.value);
+    if (!d.specs.length) delete d.specs;
     this.saved.emit({ design: d, costing: totals(structuredClone(this.cost), d), applyRate: this.applyRate });
     this.visible.set(false);
   }
